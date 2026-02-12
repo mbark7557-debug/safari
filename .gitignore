@@ -1,0 +1,14 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+# Dependency directories
+node_modules/
+dist/
+# Environment variables (Sensitive Data)
+.env
+.env.local
+firebase-service-account.json
+# OS files
+.DS_Store
+Thumbs.db

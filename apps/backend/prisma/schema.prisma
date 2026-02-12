@@ -1,0 +1,204 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model SystemSettings {
+  id                   String   @id @default("system")
+  maintenanceMode      Boolean  @default(false)
+  maintenanceMessage   String?
+  allowBrowsingInMaint Boolean  @default(true)
+  blockBookingInMaint  Boolean  @default(true)
+  blockWalletInMaint   Boolean  @default(true)
+  updatedAt            DateTime @updatedAt
+}
+
+model User {
+  id             String         @id @default(cuid())
+  username       String         @unique
+  email          String         @unique
+  hashedPassword String
+  fullName       String
+  phone          String?        @unique
+  profilePicture String?
+  role           UserRole       @default(PASSENGER)
+  agencyId       String?
+  walletBalance  Int            @default(0)
+  fcmToken       String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deviceTokens   DeviceToken[]
+  notifications  Notification[]
+  refreshTokens  RefreshToken[]
+  bookedTickets  Reservation[]  @relation("StaffBookings")
+  bookings       Reservation[]  @relation("UserBookings")
+  transactions   Transaction[]
+  agency         Agency?        @relation(fields: [agencyId], references: [id])
+}
+
+model Agency {
+  id             String   @id @default(cuid())
+  name           String   @unique
+  contact        String?
+  phone          String?
+  address        String?
+  status         String   @default("active")
+  commissionRate Float    @default(10)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  buses          Bus[]
+  users          User[]
+}
+
+model Bus {
+  id        String   @id @default(cuid())
+  agencyId  String
+  plate     String   @unique
+  model     String
+  capacity  Int
+  layout    String
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  agency    Agency   @relation(fields: [agencyId], references: [id])
+  trips     Trip[]
+}
+
+model Trip {
+  id                   String            @id @default(cuid())
+  busId                String
+  origin               String
+  destination          String
+  departureTime        DateTime
+  arrivalTime          DateTime
+  price                Int
+  customCommissionRate Float?
+  status               TripStatus        @default(SCHEDULED)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  reservations         Reservation[]
+  reservationSeats     ReservationSeat[]
+  bus                  Bus               @relation(fields: [busId], references: [id])
+
+  @@index([origin, destination])
+  @@index([departureTime])
+  @@index([status])
+}
+
+model Reservation {
+  id              String            @id @default(cuid())
+  tripId          String
+  userId          String?
+  passengerName   String
+  bookedById      String?
+  status          String            @default("confirmed")
+  paymentMethod   PaymentMethod
+  totalAmount     Int
+  reservationDate DateTime          @default(now())
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  bookedBy        User?             @relation("StaffBookings", fields: [bookedById], references: [id])
+  trip            Trip              @relation(fields: [tripId], references: [id])
+  user            User?             @relation("UserBookings", fields: [userId], references: [id])
+  seats           ReservationSeat[]
+
+  @@index([tripId])
+  @@index([userId])
+  @@index([status])
+}
+
+model ReservationSeat {
+  id            String      @id @default(cuid())
+  reservationId String
+  seatNumber    Int
+  tripId        String?
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  trip          Trip?       @relation(fields: [tripId], references: [id])
+
+  @@unique([reservationId, seatNumber])
+  @@index([tripId, seatNumber])
+}
+
+model Transaction {
+  id          String          @id @default(cuid())
+  userId      String
+  amount      Int
+  type        TransactionType
+  description String?
+  createdAt   DateTime        @default(now())
+  user        User            @relation(fields: [userId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("system")
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  userAgent String?
+  ip        String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model SeatLock {
+  id         String   @id @default(cuid())
+  tripId     String
+  seatNumber Int
+  userId     String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@unique([tripId, seatNumber])
+}
+
+model DeviceToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  platform  String   @default("android")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+enum UserRole {
+  ADMIN
+  AGENCY_MANAGER
+  EMPLOYEE
+  PASSENGER
+}
+
+enum TripStatus {
+  SCHEDULED
+  DELAYED
+  DEPARTED
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  WALLET
+  ELECTRONIC
+}
+
+enum TransactionType {
+  CREDIT
+  DEBIT
+}

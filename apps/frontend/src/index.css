@@ -1,0 +1,476 @@
+@import "tailwindcss";
+
+/* ===========================================================================
+   🌙 Dark Mode - نظام الألوان للوضع الليلي
+   =========================================================================== */
+
+:root {
+  /* --- GLOBAL Z-INDEX SCALE --- */
+  --z-toast: 9999;
+  --z-modal: 9990;
+  --z-bottom-nav: 110;
+  --z-sticky: 100;
+
+  /* --- Light Mode Colors --- */
+  --bg-primary: #ffffff;
+  --bg-secondary: #f8fafc;
+  --bg-tertiary: #f1f5f9;
+  --bg-card: #ffffff;
+
+  --text-primary: #1e293b;
+  --text-secondary: #64748b;
+  --text-tertiary: #94a3b8;
+
+  --border-color: #e2e8f0;
+  --border-light: #f1f5f9;
+
+  --shadow-color: rgba(0, 0, 0, 0.1);
+}
+
+/* Dark Mode Colors */
+.dark {
+  --bg-primary: #0f172a;
+  --bg-secondary: #1e293b;
+  --bg-tertiary: #334155;
+  --bg-card: #1e293b;
+
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-tertiary: #94a3b8;
+
+  --border-color: #334155;
+  --border-light: #1e293b;
+
+  --shadow-color: rgba(0, 0, 0, 0.3);
+}
+
+/* Smooth transition for theme change */
+html {
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* ⚠️ Dark mode ONLY applies when html has .dark class */
+html.dark body {
+  background-color: #0f172a;
+  color: #f8fafc;
+}
+
+/* Dark mode is now handled via Tailwind's dark: modifier and CSS variables */
+
+/* Dark mode for gradient backgrounds */
+html.dark .bg-gradient-to-b.from-white,
+html.dark .bg-gradient-to-br.from-white {
+  --tw-gradient-from: #1e293b;
+}
+
+/* Dark mode for mesh background */
+html.dark .bg-mesh-light {
+  background: linear-gradient(135deg, #1e293b 0%, #0f172a 50%, #1e1e3f 100%);
+}
+
+/* ============================================ */
+/* COMPREHENSIVE DARK MODE OVERRIDES           */
+/* ============================================ */
+
+/* All white backgrounds -> slate-800 */
+html.dark .bg-white,
+html.dark [class*="bg-white"],
+html.dark [class*="bg-white\\/"] {
+  background-color: rgba(30, 41, 59, 0.95) !important;
+}
+
+/* Glass cards in dark mode */
+html.dark .glass-card,
+html.dark .glass-dock {
+  background-color: rgba(30, 41, 59, 0.95) !important;
+  border-color: rgba(51, 65, 85, 0.5) !important;
+}
+
+/* Glass panels in dark mode */
+html.dark .glass-panel {
+  background-color: rgba(30, 41, 59, 0.95) !important;
+  border-color: rgba(51, 65, 85, 0.6) !important;
+}
+
+/* Gray backgrounds -> slate-800/700 */
+html.dark .bg-gray-50,
+html.dark .bg-gray-100,
+html.dark [class*="bg-gray-50"],
+html.dark [class*="bg-gray-100"] {
+  background-color: rgba(30, 41, 59, 0.8) !important;
+}
+
+/* CSS Overrides Removed for clean Light/Dark mode */
+
+/* Shadow overrides for dark mode */
+html.dark [class*="shadow-purple-"] {
+  --tw-shadow-color: rgba(124, 58, 237, 0.15) !important;
+  --tw-shadow: var(--tw-shadow-colored) !important;
+}
+
+html.dark [class*="shadow-gray-"] {
+  --tw-shadow-color: rgba(0, 0, 0, 0.4) !important;
+  --tw-shadow: var(--tw-shadow-colored) !important;
+}
+
+html.dark [class*="shadow-emerald-"] {
+  --tw-shadow-color: rgba(16, 185, 129, 0.15) !important;
+  --tw-shadow: var(--tw-shadow-colored) !important;
+}
+
+html.dark [class*="shadow-slate-"] {
+  --tw-shadow-color: rgba(0, 0, 0, 0.5) !important;
+  --tw-shadow: var(--tw-shadow-colored) !important;
+}
+
+/* Trend badge and common bg colors for dark mode */
+html.dark .bg-green-50 {
+  background-color: rgba(34, 197, 94, 0.2) !important;
+}
+
+html.dark .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.2) !important;
+}
+
+html.dark .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.2) !important;
+}
+
+html.dark .bg-emerald-100 {
+  background-color: rgba(16, 185, 129, 0.25) !important;
+}
+
+html.dark .bg-purple-100 {
+  background-color: rgba(147, 51, 234, 0.25) !important;
+}
+
+html.dark .bg-purple-50 {
+  background-color: rgba(147, 51, 234, 0.15) !important;
+}
+
+html.dark .bg-yellow-100 {
+  background-color: rgba(250, 204, 21, 0.2) !important;
+}
+
+html.dark .bg-orange-50 {
+  background-color: rgba(249, 115, 22, 0.15) !important;
+}
+
+html.dark .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.15) !important;
+}
+
+/* Text color overrides for dark mode */
+html.dark .text-gray-900 {
+  color: #f8fafc !important;
+}
+
+html.dark .text-gray-800 {
+  color: #e2e8f0 !important;
+}
+
+html.dark .text-gray-700 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-gray-600 {
+  color: #94a3b8 !important;
+}
+
+/* bg-white override for dark mode cards and panels */
+html.dark .bg-white {
+  background-color: rgba(30, 41, 59, 0.95) !important;
+}
+
+/* Glass panel and glass card improvements for dark mode */
+html.dark .glass-panel,
+html.dark .glass-card {
+  background-color: rgba(30, 41, 59, 0.9) !important;
+  border-color: rgba(51, 65, 85, 0.6) !important;
+}
+
+html,
+body {
+  overflow-x: hidden;
+  width: 100%;
+}
+
+/* Hide Scrollbar Utility Classes */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.6s ease-out forwards;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.animate-slide-down {
+  animation: slideDown 0.5s ease-out forwards;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+/* --- MINI PREMIUM 3D BUS (FIT TO SCREEN) --- */
+.iso-container {
+  transform: perspective(900px) rotateX(30deg);
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  padding-bottom: 20px;
+  margin-top: -20px;
+  /* Pull up to fit */
+}
+
+/* Bus Hull (Clean Light Glass) */
+.iso-bus-hull {
+  position: relative;
+  background: rgba(255, 255, 255, 0.85);
+  /* More opaque to prevent dark bleed */
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 40px 40px 24px 24px;
+  transform-style: preserve-3d;
+  box-shadow:
+    0 20px 40px rgba(0, 0, 0, 0.08),
+    0 1px 0 rgba(255, 255, 255, 1) inset,
+    0 0 0 1px rgba(203, 213, 225, 0.5);
+  /* Subtle border */
+}
+
+/* Floor (Bright White) */
+.iso-floor {
+  position: absolute;
+  inset: 6px;
+  background: #f8fafc;
+  border-radius: 34px 34px 20px 20px;
+  transform: translateZ(1px);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.03);
+}
+
+/* Aisle Pattern */
+.iso-floor::after {
+  content: '';
+  position: absolute;
+  top: 30px;
+  bottom: 30px;
+  left: 50%;
+  width: 24px;
+  transform: translateX(-50%);
+}
+
+.iso-seat:active {
+  transform: translateZ(3px) scale(0.95);
+}
+
+/* Seat Faces */
+.iso-seat-face {
+  position: absolute;
+  backface-visibility: hidden;
+  border-radius: 8px;
+}
+
+/* Top Face (Cushion) */
+.iso-seat-top {
+  inset: 0;
+  transform: translateZ(8px);
+  background: linear-gradient(145deg, #ffffff, #f1f5f9);
+  border: 1px solid rgba(255, 255, 255, 1);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.06),
+    inset 0 1px 3px rgba(255, 255, 255, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Headrest */
+.iso-seat-top::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 1px;
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.6s ease-out forwards;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.animate-slide-down {
+  animation: slideDown 0.5s ease-out forwards;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+/* --- MINI PREMIUM 3D BUS (FIT TO SCREEN) --- */
+.iso-container {
+  transform: perspective(900px) rotateX(30deg);
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  padding-bottom: 20px;
+  margin-top: -20px;
+  /* Pull up to fit */
+}
+
+/* Bus Hull (Clean Light Glass) */
+.iso-bus-hull {
+  position: relative;
+  background: rgba(255, 255, 255, 0.85);
+  /* More opaque to prevent dark bleed */
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 40px 40px 24px 24px;
+  transform-style: preserve-3d;
+  box-shadow:
+    0 20px 40px rgba(0, 0, 0, 0.08),
+    0 1px 0 rgba(255, 255, 255, 1) inset,
+    0 0 0 1px rgba(203, 213, 225, 0.5);
+  /* Subtle border */
+}
+
+/* Floor (Bright White) */
+.iso-floor {
+  position: absolute;
+  inset: 6px;
+  background: #f8fafc;
+  border-radius: 34px 34px 20px 20px;
+  transform: translateZ(1px);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.03);
+}
+
+/* Aisle Pattern */
+.iso-floor::after {
+  content: '';
+  position: absolute;
+  top: 30px;
+  bottom: 30px;
+  left: 50%;
+  width: 24px;
+  transform: translateX(-50%);
+}
+
+.iso-seat:active {
+  transform: translateZ(3px) scale(0.95);
+}
+
+/* Seat Faces */
+.iso-seat-face {
+  position: absolute;
+  backface-visibility: hidden;
+  border-radius: 8px;
+}
+
+/* Top Face (Cushion) */
+.iso-seat-top {
+  inset: 0;
+  transform: translateZ(8px);
+  background: linear-gradient(145deg, #ffffff, #f1f5f9);
+  border: 1px solid rgba(255, 255, 255, 1);
+  box-shadow:
+    0 3px 8px rgba(0, 0, 0, 0.06),
+    inset 0 1px 3px rgba(255, 255, 255, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Headrest */
+.iso-seat-top::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 1px;
+}
+
+/* Side/Front Faces */
+.iso-seat-front {
+  width: 100%;
+  height: 8px;
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+/* --- STATES --- */
+
+/* Selected */
+.iso-seat.selected {
+  background: var(--color-primary-dark);
+}
+
+.iso-seat.selected .iso-seat-top::after {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.iso-seat.selected .text-white {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+/* Booked */
+.iso-seat.booked {
+  pointer-events: none;
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+
+.iso-seat.booked .iso-seat-top {
+  background: #f1f5f9;
+  box-shadow: none;
+  border: 1px dashed #cbd5e1;
+}
+
+/* Shadow */
+.iso-shadow {
+  position: absolute;
+  inset: 3px;
+  background: rgba(0, 0, 0, 0.12);
+  filter: blur(4px);
+  transform: translateZ(-6px);
+  border-radius: 50%;
+  transition: all 0.4s ease;
+}
+
+.iso-seat.selected .iso-shadow {
+  transform: translateZ(-20px) scale(0.9);
+  opacity: 0.3;
+  background: var(--color-primary);
+}
