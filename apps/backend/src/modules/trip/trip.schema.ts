@@ -3,7 +3,7 @@ import { z } from "zod";
 // Relaxed: accepts Arabic, English letters, underscores, hyphens, and spaces
 const cityKeyRegex = /^[\u0600-\u06FFa-zA-Z0-9_\-\s]+$/;
 
-export const createTripSchema = z.object({
+const baseTripSchema = z.object({
     busId: z.string().min(1, "معرف البص مطلوب"),
     origin: z.string().min(2).regex(cityKeyRegex, "المدينة غير صالحة"),
     destination: z.string().min(2).regex(cityKeyRegex, "المدينة غير صالحة"),
@@ -14,9 +14,11 @@ export const createTripSchema = z.object({
         frequency: z.enum(["daily", "weekly"]),
         count: z.coerce.number().int().min(2).max(30)
     }).optional(),
-}).refine(data => data.arrivalTime > data.departureTime, {
+});
+
+export const createTripSchema = baseTripSchema.refine(data => data.arrivalTime > data.departureTime, {
     message: "تاريخ الوصول يجب أن يكون بعد تاريخ المغادرة",
     path: ["arrivalTime"]
 });
 
-export const updateTripSchema = createTripSchema.partial();
+export const updateTripSchema = baseTripSchema.partial();

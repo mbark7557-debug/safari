@@ -11,7 +11,7 @@ import {
     BusLayout
 } from "../types";
 import { hashPassword } from "./security";
-import { adminApi, agencyApi, bookingApi, tripApi, authApi, walletApi, notificationApi } from "./api";
+import { adminApi, agencyApi, bookingApi, tripApi, authApi, notificationApi } from "./api";
 import { ApiResponse } from "../types/api";
 
 // Helper to convert backend role to frontend role
@@ -193,11 +193,12 @@ export const StorageService = {
         }));
     },
 
-    addEmployee: async (employee: User): Promise<void> => {
+    addEmployee: async (employee: User & { bankAccountNumber?: string }): Promise<void> => {
         await agencyApi.addEmployee({
             fullName: employee.full_name,
             username: employee.username,
-            password: employee.password || '123456'
+            password: employee.password || '123456',
+            bankAccountNumber: employee.bankAccountNumber
         });
     },
 
@@ -474,21 +475,7 @@ export const StorageService = {
         return await adminApi.stats();
     },
 
-    updateWallet: async (userId: string, amount: number, description: string): Promise<void> => {
-        await walletApi.topUp(amount, description);
-    },
 
-    getTransactions: async (userId: string): Promise<Transaction[]> => {
-        const summary = await walletApi.summary();
-        return summary.transactions.map((t: any) => ({
-            id: t.id,
-            user_id: userId,
-            amount: t.amount,
-            type: t.amount > 0 ? 'credit' : 'debit',
-            description: t.description,
-            date: t.createdAt
-        }));
-    },
 
     // --- NOTIFICATIONS ---
     // --- NOTIFICATIONS ---

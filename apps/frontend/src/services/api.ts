@@ -186,7 +186,7 @@ export const authApi = {
     const data = await apiFetch<ApiResponse<any>>(`/auth/me`);
     return data.data;
   },
-  async updateProfile(payload: { fullName?: string; email?: string; phone?: string; password?: string }) {
+  async updateProfile(payload: { fullName?: string; email?: string; phone?: string; password?: string; bankAccountNumber?: string; }) {
     const data = await apiFetch<ApiResponse<any>>(`/auth/me`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -308,20 +308,7 @@ export const bookingApi = {
   },
 };
 
-export const walletApi = {
-  async summary() {
-    const data = await apiFetch<{ data: { walletBalance: number; transactions: any[] } }>(`/wallet`);
-    return data.data;
-  },
-  async topUp(amount: number, description?: string) {
-    const data = await apiFetch<{ data: { balance: number } }>(`/wallet/topup`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ amount, description }),
-    });
-    return data.data;
-  },
-};
+
 
 export const agencyApi = {
   async stats() {
@@ -332,7 +319,7 @@ export const agencyApi = {
     const data = await apiFetch<{ data: any[] }>(`/agency/employees`);
     return data.data;
   },
-  addEmployee(payload: { fullName: string; username: string; password: string }) {
+  addEmployee(payload: { fullName: string; username: string; password: string; bankAccountNumber?: string; }) {
     return apiFetch(`/agency/employees`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -467,6 +454,51 @@ export const systemApi = {
       body: JSON.stringify(payload),
     });
   },
+};
+
+export const paymentApi = {
+  async uploadReceipt(reservationId: string, file: File) {
+    const formData = new FormData();
+    formData.append("image", file);
+    formData.append("reservationId", reservationId);
+
+    const token = tokenStore.get();
+    const response = await fetch(`${API_BASE_URL}/payments/upload`, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+      },
+      body: formData,
+      credentials: "include",
+    });
+
+    if (!response.ok) {
+        let msg = 'فشل الرفع';
+        try {
+            const errBody = await response.json();
+            msg = errBody.message || errBody.error || msg;
+        } catch(e) {}
+        throw new Error(msg);
+    }
+    const data = await response.json();
+    return data.data;
+  },
+  async getPending() {
+    const data = await apiFetch<{ data: any[] }>(`/payments/pending`);
+    return data.data;
+  },
+  async approveReceipt(id: string) {
+    const data = await apiFetch<{ data: any }>(`/payments/${id}/approve`, { method: "POST" });
+    return data.data;
+  },
+  async rejectReceipt(id: string, note?: string) {
+    const data = await apiFetch<{ data: any }>(`/payments/${id}/reject`, { 
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ note })
+    });
+    return data.data;
+  }
 };
 
 export const tokenStore = {

@@ -11,7 +11,6 @@ const DEFAULT_SETTINGS = {
     maintenanceMessage: "جاري إجراء صيانة مؤقتة. يمكنك التصفح ورؤية حجوزاتك، لكن لا يمكن إجراء حجوزات جديدة حالياً.",
     allowBrowsingInMaint: true,
     blockBookingInMaint: true,
-    blockWalletInMaint: true,
 };
 
 /**
@@ -40,7 +39,6 @@ export const updateSystemSettings = async (data: {
     maintenanceMessage?: string;
     allowBrowsingInMaint?: boolean;
     blockBookingInMaint?: boolean;
-    blockWalletInMaint?: boolean;
 }) => {
     return await prisma.systemSettings.upsert({
         where: { id: "system" },
@@ -60,7 +58,6 @@ export const isMaintenanceMode = async (): Promise<{
     message: string | null;
     allowBrowsing: boolean;
     blockBooking: boolean;
-    blockWallet: boolean;
 }> => {
     const settings = await getSystemSettings();
 
@@ -69,7 +66,6 @@ export const isMaintenanceMode = async (): Promise<{
         message: settings.maintenanceMessage,
         allowBrowsing: settings.allowBrowsingInMaint,
         blockBooking: settings.blockBookingInMaint,
-        blockWallet: settings.blockWalletInMaint,
     };
 };
 

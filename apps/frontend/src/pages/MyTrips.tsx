@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Bus, Calendar, Clock, MapPin, Ticket, AlertCircle, ArrowRight, Search, Filter, QrCode, Download, Share2, LogOut } from 'lucide-react';
+import { Bus, Calendar, Clock, MapPin, Ticket, AlertCircle, ArrowRight, Search, Filter, QrCode, Download, Share2, LogOut, Upload, Copy } from 'lucide-react';
 import { Reservation, Trip } from '../types';
 import { useAuth } from '../contexts/AuthContext';
 import { Modal, TicketCard, Button, StickyHeader } from '../components/Common';
-import { bookingApi } from '../services/api';
+import { bookingApi, paymentApi } from '../services/api';
 import { StorageService } from '../services/storage';
 import { useToast } from '../contexts/ToastContext';
 import { PageContainer } from '../layouts/PageContainer';
@@ -27,6 +27,24 @@ export const MyTripsView: React.FC = () => {
     const [trips, setTrips] = useState<Reservation[]>([]);
     const [loading, setLoading] = useState(true);
     const [processing, setProcessing] = useState<string | null>(null);
+    const [uploading, setUploading] = useState<string | null>(null);
+    const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+    const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file || !uploading) return;
+        
+        try {
+            await paymentApi.uploadReceipt(uploading, file);
+            showToast("تم رفع الإيصال بنجاح. الحجز قيد المراجعة.", "success");
+            loadBookings();
+        } catch (error: any) {
+            showToast(error.message, "error");
+        } finally {
+            setUploading(null);
+            if(fileInputRef.current) fileInputRef.current.value = "";
+        }
+    };
 
     // Derived state for modal
     const selectedTicket = trips.find(t => t.reservation_id === ticketId) || null;
@@ -200,6 +218,14 @@ export const MyTripsView: React.FC = () => {
                                                 <span className="bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400 px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2">
                                                     <AlertCircle size={14} /> {t('myTrips.cancelled')}
                                                 </span>
+                                            ) : booking.status === 'pending_payment' ? (
+                                                <span className="bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2">
+                                                    <AlertCircle size={14} /> بانتظار الدفع
+                                                </span>
+                                            ) : booking.status === 'PENDING_VERIFICATION' ? (
+                                                <span className="bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2">
+                                                    <Clock size={14} /> قيد المراجعة
+                                                </span>
                                             ) : (
                                                 <span className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-2 ${isUpcoming ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400' : (isDark ? 'bg-slate-700 text-gray-400' : 'bg-gray-100 text-gray-500')}`}>
                                                     {isUpcoming ? t('myTrips.confirmed') : t('myTrips.completed')}
@@ -262,13 +288,51 @@ export const MyTripsView: React.FC = () => {
                                         <div className="flex gap-3 flex-1">
                                             {isUpcoming ? (
                                                 <>
-                                                    <button
-                                                        onClick={() => setSelectedTicket(booking)}
-                                                        className="flex-1 bg-gray-900 dark:bg-primary text-white py-3 rounded-xl text-sm font-bold shadow-lg shadow-gray-200 dark:shadow-none hover:bg-primary dark:hover:bg-primary/80 transition-colors flex items-center justify-center gap-2"
-                                                    >
-                                                        <QrCode size={18} />
-                                                        {t('myTrips.viewTicket')}
-                                                    </button>
+                                                    {booking.status === 'pending_payment' ? (
+                                                        <div className="flex flex-col w-full gap-3">
+                                                            {trip.agency?.bankAccountNumber && (
+                                                                <div className={`p-3 rounded-2xl border-2 border-dashed flex items-center justify-between ${isDark ? 'bg-slate-900/50 border-slate-700' : 'bg-orange-50/30 border-orange-100'}`}>
+                                                                    <div className="flex flex-col">
+                                                                        <span className="text-[8px] text-gray-400 font-bold uppercase tracking-wider mb-0.5">رقم الحساب BOK</span>
+                                                                        <span className={`text-sm font-black font-mono ${isDark ? 'text-primary' : 'text-gray-900'}`}>{trip.agency.bankAccountNumber}</span>
+                                                                    </div>
+                                                                    <button 
+                                                                        onClick={(e) => {
+                                                                            e.stopPropagation();
+                                                                            navigator.clipboard.writeText(trip.agency?.bankAccountNumber || '');
+                                                                            showToast('تم نسخ رقم الحساب', 'success');
+                                                                        }}
+                                                                        className={`p-2 rounded-lg transition-all active:scale-95 ${isDark ? 'bg-slate-700 text-gray-300' : 'bg-white text-primary shadow-sm'}`}
+                                                                    >
+                                                                        <Copy size={14} />
+                                                                    </button>
+                                                                </div>
+                                                            )}
+                                                            <button
+                                                                onClick={() => { setUploading(booking.reservation_id); fileInputRef.current?.click(); }}
+                                                                disabled={!!uploading}
+                                                                className="w-full bg-orange-500 text-white py-3 rounded-xl text-sm font-bold shadow-lg hover:bg-orange-600 transition-colors flex items-center justify-center gap-2"
+                                                            >
+                                                                <Upload size={18} />
+                                                                {uploading === booking.reservation_id ? "جاري الرفع..." : "ارفع إيصال بنكك"}
+                                                            </button>
+                                                        </div>
+                                                    ) : booking.status === 'PENDING_VERIFICATION' ? (
+                                                       <button
+                                                            disabled
+                                                            className="flex-1 bg-blue-50 text-blue-600 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2"
+                                                        >
+                                                            يتم المراجعة...
+                                                        </button>
+                                                    ) : (
+                                                        <button
+                                                            onClick={() => setSelectedTicket(booking)}
+                                                            className="flex-1 bg-gray-900 dark:bg-primary text-white py-3 rounded-xl text-sm font-bold shadow-lg shadow-gray-200 dark:shadow-none hover:bg-primary dark:hover:bg-primary/80 transition-colors flex items-center justify-center gap-2"
+                                                        >
+                                                            <QrCode size={18} />
+                                                            {t('myTrips.viewTicket')}
+                                                        </button>
+                                                    )}
                                                     <button
                                                         onClick={() => handleCancelBooking(booking.reservation_id)}
                                                         disabled={!!processing}
@@ -314,6 +378,7 @@ export const MyTripsView: React.FC = () => {
                     />
                 )}
             </Modal>
+            <input type="file" ref={fileInputRef} hidden onChange={handleFileSelect} accept="image/*" />
         </PageContainer>
     );
 };

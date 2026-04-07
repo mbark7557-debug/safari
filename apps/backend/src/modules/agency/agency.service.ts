@@ -2,7 +2,6 @@ import { Prisma, TripStatus, UserRole } from "@prisma/client";
 import bcrypt from "bcrypt";
 import prisma from "../../lib/prisma";
 import { createHttpError } from "../../utils/httpError";
-import { creditWallet } from "../wallet/wallet.service";
 import { createBookingForUser } from "../booking/booking.service";
 
 const SALT_ROUNDS = 10;
@@ -239,14 +238,6 @@ export const cancelAgencyTrip = async (agencyId: string, tripId: string) => {
       where: { tripId, status: "confirmed" },
     });
     for (const booking of reservations) {
-      if (booking.paymentMethod === "WALLET" && booking.userId) {
-        await creditWallet(
-          booking.userId,
-          booking.totalAmount,
-          `استرداد بسبب إلغاء رحلة ${trip.origin}-${trip.destination}`,
-          tx as any,
-        );
-      }
       await tx.reservation.update({
         where: { id: booking.id },
         data: { status: "cancelled" },

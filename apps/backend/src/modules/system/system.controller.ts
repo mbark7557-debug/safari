@@ -26,14 +26,13 @@ export const updateSettingsController = async (req: Request, res: Response) => {
         throw createHttpError(403, "Forbidden: Admins only");
     }
 
-    const { maintenanceMode, maintenanceMessage, allowBrowsingInMaint, blockBookingInMaint, blockWalletInMaint } = req.body;
+    const { maintenanceMode, maintenanceMessage, allowBrowsingInMaint, blockBookingInMaint } = req.body;
 
     const settings = await updateSystemSettings({
         maintenanceMode,
         maintenanceMessage,
         allowBrowsingInMaint,
         blockBookingInMaint,
-        blockWalletInMaint,
     });
 
     res.json({ success: true, data: settings, message: "Settings updated successfully" });

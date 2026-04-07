@@ -29,7 +29,7 @@ export const ManagerDashboard: React.FC<{ agencyId: string }> = ({ agencyId }) =
     };
     const [staff, setStaff] = useState<UserType[]>([]);
     const [staffLoading, setStaffLoading] = useState(false);
-    const [newUser, setNewUser] = useState({ name: '', username: '', password: '' });
+    const [newUser, setNewUser] = useState({ name: '', username: '', password: '', bankAccountNumber: '' });
 
     const [processing, setProcessing] = useState(false);
 
@@ -121,10 +121,11 @@ export const ManagerDashboard: React.FC<{ agencyId: string }> = ({ agencyId }) =
                 role: 'employee',
                 agency_id: agencyId,
                 password: newUser.password,
-                wallet_balance: 0
-            });
+                wallet_balance: 0,
+                bankAccountNumber: newUser.bankAccountNumber
+            } as any);
             showToast(t('managerDashboard.employeeAdded'), 'success');
-            setNewUser({ name: '', username: '', password: '' });
+            setNewUser({ name: '', username: '', password: '', bankAccountNumber: '' });
             loadStaff();
         } catch (error: any) {
             showToast(error.message || t('managerDashboard.addError'), 'error');
@@ -302,6 +303,7 @@ export const ManagerDashboard: React.FC<{ agencyId: string }> = ({ agencyId }) =
                                     <Input label={t('auth.username')} value={newUser.username} onChange={e => setNewUser({ ...newUser, username: e.target.value })} placeholder="username" icon={<User size={18} />} />
                                     <Input label={t('auth.password')} type="password" value={newUser.password} onChange={e => setNewUser({ ...newUser, password: e.target.value })} placeholder="••••••" icon={<Settings size={18} />} />
                                 </div>
+                                <Input label="رقم الحساب البنكي (اختياري)" value={newUser.bankAccountNumber} onChange={e => setNewUser({ ...newUser, bankAccountNumber: e.target.value })} placeholder="أدخل رقم الحساب لتحويل الحجوزات" icon={<Coins size={18} />} />
                                 <Button onClick={handleAddStaff} loading={processing} className={`w-full py-4 text-base hover:-translate-y-1 ${isDark ? 'shadow-xl shadow-primary/20' : 'shadow-xl shadow-purple-200 hover:shadow-purple-300'}`}>
                                     <Plus size={20} className="mr-2" />
                                     {t('managerDashboard.addToSystem')}

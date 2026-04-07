@@ -4,7 +4,7 @@ import { Trip } from '../../types';
 import { bookingApi } from '../../services/api';
 import { Button } from '../../components/Common';
 import { IsometricSeatMap } from '../../components/IsometricSeatMap';
-import { InsufficientBalanceModal } from './InsufficientBalanceModal';
+
 import { useLanguage } from '../../i18n';
 import { useTheme } from '../../contexts/ThemeContext';
 
@@ -12,13 +12,10 @@ export const SeatMap: React.FC<{
     trip: Trip,
     onConfirm: (seats: number[]) => void,
     onBack: () => void,
-    userBalance: number,
-    onNavigateToWallet: () => void
-}> = ({ trip, onConfirm, onBack, userBalance, onNavigateToWallet }) => {
+}> = ({ trip, onConfirm, onBack }) => {
     const [selectedSeats, setSelectedSeats] = useState<number[]>([]);
     const [bookedSeats, setBookedSeats] = useState<number[]>([]);
     const [loading, setLoading] = useState(true);
-    const [showBalanceModal, setShowBalanceModal] = useState(false);
     const { t } = useLanguage();
     const { isDark } = useTheme();
 
@@ -50,11 +47,7 @@ export const SeatMap: React.FC<{
     };
 
     const handlePaymentClick = () => {
-        if (userBalance < totalPrice) {
-            setShowBalanceModal(true);
-        } else {
-            onConfirm(selectedSeats);
-        }
+        onConfirm(selectedSeats);
     };
 
     return (
@@ -133,13 +126,7 @@ export const SeatMap: React.FC<{
                 </div>
             </div>
 
-            <InsufficientBalanceModal
-                isOpen={showBalanceModal}
-                onClose={() => setShowBalanceModal(false)}
-                required={totalPrice}
-                balance={userBalance}
-                onGoToWallet={onNavigateToWallet}
-            />
+
         </div>
     );
 };

@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
-import { Camera, Shield, User, Wallet, Bell, HelpCircle, LogOut, Mail, Phone, Key, Lock, ChevronLeft, CreditCard, Moon, Sun, Globe, Settings, Edit2 } from 'lucide-react';
+import { Camera, Shield, User, Bell, HelpCircle, LogOut, Mail, Phone, Key, Lock, ChevronLeft, Moon, Sun, Globe, Settings, Edit2, CreditCard } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useLanguage } from '../i18n';
-import { walletApi, authApi, userApi, API_BASE_URL } from '../services/api';
+import { authApi, userApi, API_BASE_URL } from '../services/api';
 import { formatMoney } from '../utils/formatMoney';
 import { PageTransition } from '../components/ui/Motion';
 import { Input, Button, StickyHeader } from '../components/Common';
@@ -48,16 +48,11 @@ export const ProfileView: React.FC = () => {
         });
     };
 
-    // Internal state
-    const [walletBalance, setWalletBalance] = useState(0);
-    const [transactions, setTransactions] = useState<any[]>([]);
-    const [topUpAmount, setTopUpAmount] = useState('');
-    const [topUpLoading, setTopUpLoading] = useState(false);
-    const [loadingTransactions, setLoadingTransactions] = useState(false);
+
 
     // Edit Profile State
-    const [editForm, setEditForm] = useState({ fullName: '', email: '', phone: '' });
-    const [editErrors, setEditErrors] = useState<any>({ fullName: '', email: '', phone: '' });
+    const [editForm, setEditForm] = useState({ fullName: '', email: '', phone: '', bankAccountNumber: '' });
+    const [editErrors, setEditErrors] = useState<any>({ fullName: '', email: '', phone: '', bankAccountNumber: '' });
     const [editLoading, setEditLoading] = useState(false);
 
     // Password Change State
@@ -75,33 +70,16 @@ export const ProfileView: React.FC = () => {
                 fullName: currentUser.full_name || '',
                 email: currentUser.email || '',
                 phone: currentUser.phone || '',
+                bankAccountNumber: currentUser.bankAccountNumber || '',
             });
-            setWalletBalance(currentUser.wallet_balance || 0);
         }
     }, [currentUser]);
 
-    useEffect(() => {
-        if (activeModal === 'wallet' && currentUser) {
-            setLoadingTransactions(true);
-            walletApi.summary().then(summary => {
-                setWalletBalance(summary.walletBalance);
-                setTransactions(summary.transactions.map((tx: any) => ({
-                    id: tx.id,
-                    user_id: tx.userId,
-                    amount: tx.amount,
-                    type: tx.type?.toLowerCase?.() === 'credit' ? 'credit' : 'debit',
-                    description: tx.description,
-                    date: tx.createdAt,
-                })));
-            }).catch(() => { }).finally(() => setLoadingTransactions(false));
-        }
-    }, [activeModal, currentUser]);
 
-    // Cleanup effect for query params action
+
     useEffect(() => {
         const action = searchParams.get('action');
         if (action === 'edit-profile') setActiveModal('edit_profile');
-        if (action === 'wallet') setActiveModal('wallet');
     }, [searchParams]);
 
     if (!currentUser) {
@@ -112,7 +90,7 @@ export const ProfileView: React.FC = () => {
     const isPassenger = currentUser.role === 'passenger';
 
     const validateEditProfile = () => {
-        const errors = { fullName: '', email: '', phone: '' };
+        const errors = { fullName: '', email: '', phone: '', bankAccountNumber: '' };
         let isValid = true;
 
         if (editForm.fullName.length < 3) {
@@ -146,7 +124,8 @@ export const ProfileView: React.FC = () => {
             const updatedUser = await userApi.updateProfile({
                 fullName: editForm.fullName,
                 email: editForm.email,
-                phone: editForm.phone
+                phone: editForm.phone,
+                bankAccountNumber: editForm.bankAccountNumber
             });
             updateUser(updatedUser);
             showToast(t('validation.updateSuccess'), 'success');
@@ -200,36 +179,7 @@ export const ProfileView: React.FC = () => {
         }
     };
 
-    const handleTopUp = async () => {
-        const amount = parseInt(topUpAmount);
-        if (isNaN(amount) || amount <= 0) {
-            showToast(t('wallet.invalidAmount'), 'error');
-            return;
-        }
 
-        setTopUpLoading(true);
-        try {
-            await walletApi.topUp(amount, 'Top up');
-            const summary = await walletApi.summary();
-            setWalletBalance(summary.walletBalance);
-            setTransactions(summary.transactions.map((tx: any) => ({
-                id: tx.id,
-                user_id: tx.userId,
-                amount: tx.amount,
-                type: tx.type?.toLowerCase?.() === 'credit' ? 'credit' : 'debit',
-                description: tx.description,
-                date: tx.createdAt,
-            })));
-            await refreshUser();
-            showToast(t('wallet.success'), 'success');
-            setTopUpAmount('');
-            setActiveModal(null);
-        } catch (e) {
-            showToast(t('wallet.failed'), 'error');
-        } finally {
-            setTopUpLoading(false);
-        }
-    };
 
     const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -317,11 +267,7 @@ export const ProfileView: React.FC = () => {
                             <p className={`font-medium mb-6 dir-ltr ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{currentUser.phone}</p>
 
                             {isPassenger && (
-                                <div className="grid grid-cols-2 gap-4 w-full">
-                                    <div className={`rounded-2xl p-4 text-center border transition-colors cursor-pointer ${isDark ? 'bg-purple-900/30 border-purple-800/50 hover:bg-purple-900/50' : 'bg-purple-50/50 border-purple-100/50 hover:bg-purple-50'}`} onClick={() => setActiveModal('wallet')}>
-                                        <p className={`text-xs font-bold mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{t('profile.wallet')}</p>
-                                        <p className="text-xl font-black text-primary">{formatMoney(walletBalance, { showCurrency: true, locale: currentLang })}</p>
-                                    </div>
+                                <div className="grid grid-cols-1 gap-4 w-full">
                                     <div className={`rounded-2xl p-4 text-center border transition-colors ${isDark ? 'bg-orange-900/30 border-orange-800/50 hover:bg-orange-900/50' : 'bg-orange-50/50 border-orange-100/50 hover:bg-orange-50'}`}>
                                         <p className={`text-xs font-bold mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{t('profile.points')}</p>
                                         <p className="text-xl font-black text-orange-600">0</p>
@@ -340,7 +286,6 @@ export const ProfileView: React.FC = () => {
                     <div className="space-y-4">
                         <div className={`rounded-[32px] p-2 shadow-lg border ${isDark ? 'bg-slate-800 border-slate-700 shadow-slate-900/50' : 'bg-white border-gray-100 shadow-gray-100/50'}`}>
                             <MenuItem icon={<User size={20} />} label={t('profile.edit')} desc={t('profileDesc.editProfile')} onClick={() => setActiveModal('edit_profile')} />
-                            {isPassenger && <MenuItem icon={<Wallet size={20} />} label={t('profile.manageWallet')} desc={t('profileDesc.wallet')} onClick={() => setActiveModal('wallet')} />}
                             <MenuItem icon={<Shield size={20} />} label={t('profile.security')} desc={t('profileDesc.security')} onClick={() => setActiveModal('privacy')} />
                         </div>
 
@@ -385,65 +330,22 @@ export const ProfileView: React.FC = () => {
                                 error={editErrors.phone}
                                 placeholder="0912345678"
                             />
+                            {currentUser.role !== 'passenger' && currentUser.role !== 'admin' && (
+                                <Input
+                                    label="رقم الحساب البنكي (لتلقي التحويلات)"
+                                    type="text"
+                                    value={editForm.bankAccountNumber}
+                                    onChange={e => setEditForm({ ...editForm, bankAccountNumber: e.target.value })}
+                                    icon={<CreditCard size={18} />}
+                                    error={editErrors.bankAccountNumber}
+                                    placeholder="أدخل رقم حساب بنكك"
+                                />
+                            )}
                             <Button onClick={handleSaveProfile} loading={editLoading} className="w-full py-3 mt-4">{t('common.save')}</Button>
                         </div>
                     </PortalModal>
 
-                    {/* Wallet Modal */}
-                    <PortalModal isOpen={activeModal === 'wallet'} onClose={() => setActiveModal(null)} title={t('profile.wallet')}>
-                        <div className="text-center mb-8">
-                            <p className={`font-bold mb-2 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{t('wallet.currentBalance')}</p>
-                            <h2 className={`text-4xl font-black ${isDark ? 'text-white' : 'text-gray-900'}`}>{formatMoney(walletBalance, { showCurrency: true, locale: currentLang })}</h2>
-                        </div>
 
-                        <div className={`rounded-2xl p-4 mb-6 ${isDark ? 'bg-slate-700/50' : 'bg-gray-50'}`}>
-                            <p className={`text-xs font-bold mb-3 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{t('wallet.quickTopup')}</p>
-                            <div className="grid grid-cols-3 gap-2 mb-4">
-                                {[1000, 5000, 10000].map(amount => (
-                                    <button
-                                        key={amount}
-                                        onClick={() => setTopUpAmount(amount.toString())}
-                                        className={`border py-2 rounded-xl text-sm font-bold transition-colors shadow-sm hover:border-primary hover:text-primary ${isDark ? 'bg-slate-800 border-slate-600 text-gray-300' : 'bg-white border-gray-200'}`}
-                                    >
-                                        {amount.toLocaleString()}
-                                    </button>
-                                ))}
-                            </div>
-                            <div className="flex gap-2">
-                                <Input
-                                    placeholder={t('wallet.otherAmount')}
-                                    value={topUpAmount}
-                                    onChange={e => setTopUpAmount(e.target.value)}
-                                    type="number"
-                                />
-                                <Button onClick={handleTopUp} loading={topUpLoading} disabled={!topUpAmount}>{t('wallet.topUp')}</Button>
-                            </div>
-                        </div>
-
-                        <div>
-                            <p className={`text-xs font-bold mb-3 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>{t('wallet.recentTransactions')}</p>
-                            <div className="space-y-2 max-h-48 overflow-y-auto hide-scrollbar">
-                                {transactions.length > 0 ? transactions.map(tx => (
-                                    <div key={tx.id} className={`flex justify-between items-center p-3 rounded-xl ${isDark ? 'bg-slate-700/50' : 'bg-gray-50'}`}>
-                                        <div className="flex items-center gap-3">
-                                            <div className={`p-2 rounded-full ${tx.type === 'credit' ? (isDark ? 'bg-green-900/30 text-green-400' : 'bg-green-100 text-green-600') : (isDark ? 'bg-red-900/30 text-red-400' : 'bg-red-100 text-red-600')}`}>
-                                                {tx.type === 'credit' ? <Wallet size={14} /> : <CreditCard size={14} />}
-                                            </div>
-                                            <div>
-                                                <p className={`text-xs font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>{tx.description}</p>
-                                                <p className="text-[10px] text-gray-400">{new Date(tx.date).toLocaleDateString(currentLang === 'ar' ? 'ar-EG' : 'en-US')}</p>
-                                            </div>
-                                        </div>
-                                        <span className={`text-sm font-black ${tx.type === 'credit' ? 'text-green-600' : 'text-red-600'}`}>
-                                            {tx.type === 'credit' ? '+' : '-'}{tx.amount.toLocaleString()}
-                                        </span>
-                                    </div>
-                                )) : (
-                                    <p className="text-center text-gray-400 text-sm py-4">{t('wallet.noTransactions')}</p>
-                                )}
-                            </div>
-                        </div>
-                    </PortalModal>
 
                     {/* Privacy Modal */}
                     <PortalModal isOpen={activeModal === 'privacy'} onClose={() => setActiveModal(null)} title={t('security.title')}>

@@ -1,7 +1,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, UserRole } from '../types';
-import { authApi, refreshAccessToken, tokenStore, walletApi } from '../services/api';
+import { authApi, refreshAccessToken, tokenStore } from '../services/api';
 import { StorageService } from '../services/storage';
 
 const mapApiUserToUser = (apiUser: any): User => {
@@ -29,8 +29,8 @@ const mapApiUserToUser = (apiUser: any): User => {
       address: apiUser.agency.location
     } : undefined,
     full_name: apiUser.full_name || apiUser.fullName || apiUser.username,
-    wallet_balance: apiUser.wallet_balance ?? apiUser.walletBalance ?? 0,
     phone: apiUser.phone,
+    bankAccountNumber: apiUser.bankAccountNumber || apiUser.bankAccount,
     created_at: apiUser.created_at || apiUser.createdAt,
     profile_picture: apiUser.profile_picture || apiUser.profilePicture,
   };
@@ -63,10 +63,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
           if (profile) {
             const mappedUser = mapApiUserToUser(profile);
-            try {
-              const walletSummary = await walletApi.summary();
-              mappedUser.wallet_balance = walletSummary.walletBalance;
-            } catch (e) { console.warn('Failed to fetch wallet balance', e); }
+
             setUser(mappedUser);
           }
         }
@@ -94,13 +91,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const userProfile = response.user;
       const mappedUser = mapApiUserToUser(userProfile);
 
-      // Fetch fresh wallet balance
-      try {
-        const walletSummary = await walletApi.summary();
-        mappedUser.wallet_balance = walletSummary.walletBalance;
-      } catch (e) {
-        console.warn('Failed to fetch wallet balance on login', e);
-      }
+
 
       setUser(mappedUser);
       return mappedUser;
@@ -137,15 +128,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const refreshUser = async () => {
     if (!user) return;
     try {
-      const [profile, walletSummary] = await Promise.all([
+      const [profile] = await Promise.all([
         authApi.me(),
-        walletApi.summary().catch(() => ({ walletBalance: 0 }))
       ]);
 
       if (profile) {
         const mappedUser = mapApiUserToUser(profile);
-        // Override wallet balance with fresh data from wallet API
-        mappedUser.wallet_balance = walletSummary.walletBalance;
         setUser(mappedUser);
       }
     } catch (error) {

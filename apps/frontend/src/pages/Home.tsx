@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import { Bus as BusIcon, Ticket, CheckCircle, ArrowRight, SlidersHorizontal, Bell, Wallet, LogOut, AlertCircle, Moon, Sun } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Bus as BusIcon, Ticket, CheckCircle, ArrowRight, SlidersHorizontal, Bell, LogOut, AlertCircle, Moon, Sun, Copy, UploadCloud, Image as ImageIcon, X } from 'lucide-react';
 import { Trip, FilterOptions } from '../types';
-import { bookingApi, tripApi, notificationApi } from '../services/api';
+import { bookingApi, tripApi, notificationApi, paymentApi } from '../services/api';
 import { useToast } from '../contexts/ToastContext';
 import { Notifications } from '../components/Notifications';
 import { Button, ListSkeleton, EmptyState, TicketCard, StickyHeader } from '../components/Common';
@@ -46,6 +46,29 @@ export const HomeView: React.FC = () => {
     const [selectedSeats, setSelectedSeats] = useState<number[]>([]);
     const [paymentProcessing, setPaymentProcessing] = useState(false);
     const [finalBookingId, setFinalBookingId] = useState('');
+    const [receiptFile, setReceiptFile] = useState<File | null>(null);
+    const [receiptPreview, setReceiptPreview] = useState<string | null>(null);
+    const [uploadingReceipt, setUploadingReceipt] = useState(false);
+    const receiptInputRef = useRef<HTMLInputElement>(null);
+
+    const handleReceiptSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) {
+            showToast('حجم الصورة يجب ألا يتجاوز 5 ميجابايت', 'error');
+            return;
+        }
+        setReceiptFile(file);
+        const reader = new FileReader();
+        reader.onload = (ev) => setReceiptPreview(ev.target?.result as string);
+        reader.readAsDataURL(file);
+    };
+
+    const handleRemoveReceipt = () => {
+        setReceiptFile(null);
+        setReceiptPreview(null);
+        if (receiptInputRef.current) receiptInputRef.current.value = '';
+    };
     const [promoDestination, setPromoDestination] = useState('');
 
     const [showNotifications, setShowNotifications] = useState(false);
@@ -74,7 +97,7 @@ export const HomeView: React.FC = () => {
         if (showNotifications) setUnreadCount(0);
     }, [showNotifications]);
 
-    const balance = currentUser.wallet_balance || 0;
+
 
     const handleSearch = async (criteria: { from: string, to: string, date: string }) => {
         if (criteria.from === criteria.to) {
@@ -156,11 +179,28 @@ export const HomeView: React.FC = () => {
             const booking = await bookingApi.create({
                 tripId: selectedTrip.trip_id,
                 seats: selectedSeats,
-                paymentMethod: 'WALLET'
+                paymentMethod: 'ELECTRONIC'
             });
 
+            const bookingId = booking?.id || booking?.reservation_id || Date.now().toString();
+
+            // رفع الإيصال إن وُجد
+            if (receiptFile && bookingId) {
+                setUploadingReceipt(true);
+                try {
+                    await paymentApi.uploadReceipt(bookingId, receiptFile);
+                    showToast('تم رفع الإيصال بنجاح ✅', 'success');
+                } catch (uploadErr: any) {
+                    showToast('تم إنشاء الحجز لكن فشل رفع الإيصال: ' + (uploadErr.message || ''), 'error');
+                } finally {
+                    setUploadingReceipt(false);
+                }
+            }
+
             await refreshUser();
-            setFinalBookingId(booking?.id || booking?.reservation_id || Date.now().toString());
+            setFinalBookingId(bookingId);
+            setReceiptFile(null);
+            setReceiptPreview(null);
             showToast(t('toast.bookingSuccess'), 'success');
             handleStepChange('ticket');
 
@@ -186,7 +226,7 @@ export const HomeView: React.FC = () => {
                             </div>
                             <div>
                                 <h1 className={`text-base font-black ${isDark ? 'text-white' : 'text-gray-900'}`}>{t('common.welcome')}، {currentUser.full_name.split(' ')[0]} 👋</h1>
-                                <p className={`text-[10px] font-bold ${isDark ? 'text-gray-400' : 'text-gray-400'}`}>{t('wallet.balance')}: <span className="text-primary">{formatMoney(balance, { showCurrency: true, locale: language })}</span></p>
+                                <p className={`text-[10px] font-bold ${isDark ? 'text-gray-400' : 'text-gray-400'}`}>{currentUser.email}</p>
                             </div>
                         </div>
                         <div className="flex gap-2">
@@ -270,8 +310,6 @@ export const HomeView: React.FC = () => {
                             trip={selectedTrip}
                             onConfirm={handleConfirmSeats}
                             onBack={() => handleStepChange('results')}
-                            userBalance={balance}
-                            onNavigateToWallet={() => navigate('/app/profile')}
                         />
                     </PageContainer>
                 )}
@@ -309,30 +347,90 @@ export const HomeView: React.FC = () => {
                             </div>
                         </div>
 
-                        <div className={`p-6 rounded-[32px] mb-8 border shadow-sm ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-gradient-to-br from-purple-50 to-white border-purple-100'}`}>
-                            <div className="flex justify-between items-center mb-3">
-                                <span className={`text-sm font-bold flex items-center gap-2 ${isDark ? 'text-purple-300' : 'text-purple-900'}`}><Wallet size={18} className="text-primary" /> {t('wallet.balance')}</span>
-                                <span className={`font-black text-xl ${isDark ? 'text-white' : 'text-gray-900'}`}>{formatMoney(balance, { showCurrency: true, locale: language })}</span>
+                        <div className={`p-6 rounded-[32px] mb-4 border shadow-sm ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-gradient-to-br from-purple-50 to-white border-purple-100'}`}>
+                            <div className="flex flex-col">
+                                <span className={`text-sm font-bold flex items-center gap-2 ${isDark ? 'text-purple-300' : 'text-purple-900'}`}>التحويل البنكي (بنكك / كاش)</span>
+                                <p className={`mt-2 text-xs font-semibold leading-relaxed ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                                    الرجاء تحويل المبلغ لحساب وكالة <span className="font-extrabold text-primary">{selectedTrip.agency?.name || 'سفرك'}</span> البنكي:
+                                </p>
+                                {selectedTrip.agency?.bankAccountNumber ? (
+                                    <div className={`mt-4 p-4 rounded-2xl flex items-center justify-between border-2 border-dashed ${isDark ? 'bg-slate-900/50 border-slate-600' : 'bg-white border-purple-200'}`}>
+                                        <div className="flex flex-col">
+                                            <span className="text-[10px] text-gray-400 font-bold uppercase tracking-widest leading-none mb-1">رقم الحساب البنكي</span>
+                                            <span className={`text-xl font-black font-mono tracking-tighter ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`} dir="ltr">{selectedTrip.agency.bankAccountNumber}</span>
+                                        </div>
+                                        <button 
+                                            onClick={() => {
+                                                navigator.clipboard.writeText(selectedTrip.agency?.bankAccountNumber || '');
+                                                showToast('تم نسخ رقم الحساب', 'success');
+                                            }}
+                                            className={`p-3 rounded-xl transition-all active:scale-95 ${isDark ? 'bg-slate-700 text-gray-300 hover:bg-slate-600' : 'bg-purple-50 text-primary hover:bg-primary hover:text-white'}`}
+                                        >
+                                            <Copy size={18} />
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className={`mt-3 p-3 rounded-xl text-xs font-bold flex items-start gap-2 ${isDark ? 'bg-amber-900/20 border border-amber-700/30 text-amber-400' : 'bg-amber-50 border border-amber-100 text-amber-700'}`}>
+                                        <AlertCircle size={14} className="mt-0.5 shrink-0" />
+                                        <span>رقم الحساب البنكي غير متوفر للوكالة حالياً. الرجاء مراجعة الموظف في الكاونتر.</span>
+                                    </div>
+                                )}
                             </div>
-                            {(balance < selectedTrip.price * selectedSeats.length) ? (
-                                <div className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 border ${isDark ? 'bg-red-900/30 text-red-400 border-red-800' : 'bg-red-50 text-red-600 border-red-100'}`}>
-                                    <AlertCircle size={16} />
-                                    {t('booking.insufficientBalance')}
+                        </div>
+
+                        {/* حقل رفع صورة الإيصال */}
+                        <div className={`p-5 rounded-[28px] mb-6 border ${isDark ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-100'}`}>
+                            <p className={`text-sm font-bold mb-3 flex items-center gap-2 ${isDark ? 'text-white' : 'text-gray-800'}`}>
+                                <UploadCloud size={16} className="text-primary" />
+                                رفع صورة الإيصال / إشعار التحويل
+                            </p>
+                            <p className={`text-[10px] mb-3 font-medium ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                                بعد إتمام التحويل، ارفع صورة الإيصال هنا لتسريع تأكيد حجزك.
+                            </p>
+
+                            {receiptPreview ? (
+                                <div className="relative">
+                                    <img
+                                        src={receiptPreview}
+                                        alt="الإيصال"
+                                        className="w-full h-40 object-cover rounded-2xl border-2 border-primary/30"
+                                    />
+                                    <button
+                                        onClick={handleRemoveReceipt}
+                                        className="absolute top-2 left-2 w-7 h-7 bg-red-500 text-white rounded-full flex items-center justify-center shadow-md hover:bg-red-600 transition-colors"
+                                    >
+                                        <X size={14} />
+                                    </button>
+                                    <div className={`mt-2 text-[10px] font-bold flex items-center gap-1 ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>
+                                        <CheckCircle size={12} /> {receiptFile?.name}
+                                    </div>
                                 </div>
                             ) : (
-                                <div className={`p-3 rounded-xl text-xs font-bold flex items-center gap-2 border ${isDark ? 'bg-emerald-900/30 text-emerald-400 border-emerald-800' : 'bg-emerald-50 text-emerald-600 border-emerald-100'}`}>
-                                    <CheckCircle size={16} />
-                                    {t('booking.sufficientBalance')}
-                                </div>
+                                <button
+                                    onClick={() => receiptInputRef.current?.click()}
+                                    className={`w-full h-28 rounded-2xl border-2 border-dashed flex flex-col items-center justify-center gap-2 transition-all ${isDark ? 'border-slate-600 text-gray-400 hover:border-primary hover:text-primary' : 'border-gray-200 text-gray-400 hover:border-primary hover:text-primary'}`}
+                                >
+                                    <ImageIcon size={28} />
+                                    <span className="text-xs font-bold">اضغط لاختيار صورة الإيصال</span>
+                                    <span className="text-[10px] opacity-70">(اختياري - يمكنك رفعه لاحقاً من حجوزاتي)</span>
+                                </button>
                             )}
+
+                            <input
+                                ref={receiptInputRef}
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={handleReceiptSelect}
+                            />
                         </div>
 
                         <Button
                             onClick={handlePayment}
-                            disabled={paymentProcessing || balance < selectedTrip.price * selectedSeats.length}
+                            disabled={paymentProcessing || uploadingReceipt}
                             className="w-full py-4 text-lg shadow-xl shadow-purple-200 mb-4"
                         >
-                            {paymentProcessing ? t('confirmation.processing') : t('confirmation.confirmPay')}
+                            {(paymentProcessing || uploadingReceipt) ? (uploadingReceipt ? 'جاري رفع الإيصال...' : t('confirmation.processing')) : "تأكيد وإصدار الحجز"}
                         </Button>
                     </div>
                 )}

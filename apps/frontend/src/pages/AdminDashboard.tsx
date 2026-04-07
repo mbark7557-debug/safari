@@ -9,8 +9,8 @@ import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useLanguage } from '../i18n';
 import { useTheme } from '../contexts/ThemeContext';
-import { Input, Button, ListSkeleton, EmptyState, Badge, StickyHeader } from '../components/Common';
-import { notificationApi, adminApi } from '../services/api';
+import { Badge, StickyHeader } from '../components/Common';
+import { notificationApi, adminApi, paymentApi } from '../services/api';
 import { Agency, SystemStats } from '../types';
 import { Notifications } from '../components/Notifications';
 import { formatCurrency, formatNumber } from '../utils/format';
@@ -138,12 +138,50 @@ export function AdminDashboard() {
         }
     }
 
-    const [activeTab, setActiveTab] = useState<'agencies' | 'settings' | 'notifications'>('agencies');
+    const [activeTab, setActiveTab] = useState<'agencies' | 'settings' | 'notifications' | 'payments'>('agencies');
     const [commissionRate, setCommissionRate] = useState(5);
     const [maintenanceMode, setMaintenanceMode] = useState(false);
     const [allowBrowsing, setAllowBrowsing] = useState(true);
     const [notifTitle, setNotifTitle] = useState('');
     const [notifMessage, setNotifMessage] = useState('');
+
+    const [pendingPayments, setPendingPayments] = useState<any[]>([]);
+    
+    const loadPendingPayments = async () => {
+        try {
+            const data = await paymentApi.getPending();
+            setPendingPayments(data);
+        } catch(e) {}
+    }
+
+    useEffect(() => {
+        if(activeTab === 'payments') {
+            loadPendingPayments();
+        }
+    }, [activeTab]);
+
+    const handleApprovePayment = async (id: string) => {
+        if(!window.confirm('هل متأكد من قبول الإيصال؟ سيتم تأكيد المقعد للمستخدم.')) return;
+        try {
+            await paymentApi.approveReceipt(id);
+            showToast("تم تأكيد الدفع بنجاح", "success");
+            loadPendingPayments();
+        } catch(e: any) {
+            showToast(e.message, "error");
+        }
+    }
+
+    const handleRejectPayment = async (id: string) => {
+        const note = prompt("سبب الرفض (اختياري)?");
+        if(note === null) return;
+        try {
+            await paymentApi.rejectReceipt(id, note || "");
+            showToast("تم رفض الدفع وإلغاء الحجز", "success");
+            loadPendingPayments();
+        } catch(e: any) {
+            showToast(e.message, "error");
+        }
+    }
 
     useEffect(() => {
         // Load settings on mount
@@ -373,6 +411,15 @@ export function AdminDashboard() {
                             }`}
                     >
                         <Bell size={18} /> {t('admin.notifications')}
+                    </button>
+                    <button
+                        onClick={() => setActiveTab('payments')}
+                        className={`flex-1 py-3 rounded-xl text-sm font-bold transition-all relative z-10 duration-300 flex items-center justify-center gap-2 ${activeTab === 'payments'
+                            ? (isDark ? 'bg-orange-500 text-white shadow-lg shadow-orange-900/50' : 'bg-orange-500 text-white shadow-lg shadow-orange-200 scale-[1.02]')
+                            : (isDark ? 'text-gray-400 hover:text-orange-400 hover:bg-gray-700' : 'text-gray-500 hover:text-orange-600 hover:bg-gray-50')
+                            }`}
+                    >
+                        <CheckCircle size={18} /> الإيصالات ({pendingPayments.length})
                     </button>
                 </div>
 
@@ -669,6 +716,67 @@ export function AdminDashboard() {
                         </StaggerContainer>
                     )
                 }
+
+                {activeTab === 'payments' && (
+                    <StaggerContainer className="space-y-6">
+                        <FadeInItem className={`glass-panel p-8 rounded-[32px] border shadow-sm ${isDark ? 'bg-gray-800/50 border-gray-700' : 'border-white/60'}`}>
+                            <h3 className={`font-black mb-6 flex items-center gap-3 text-xl ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                                <div className="p-2.5 bg-orange-100 rounded-xl text-orange-600 shadow-sm"><Activity size={22} /></div>
+                                مراجعة إيصالات الدفع اليدوي
+                            </h3>
+                            
+                            {pendingPayments.length === 0 ? (
+                                <div className="text-center py-12 text-gray-500 font-bold">
+                                    لا توجد إيصالات معلقة تستدعي المراجعة
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    {pendingPayments.map(p => (
+                                        <div key={p.id} className={`p-5 rounded-2xl border ${isDark ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-100'}`}>
+                                            <div className="flex justify-between items-start mb-4">
+                                                <div>
+                                                    <p className={`font-bold ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                                                        حجز #{p.reservationId.slice(-6)}
+                                                    </p>
+                                                    <p className="text-xs text-gray-400 mt-1">
+                                                        {p.reservation?.trip?.origin} <ArrowRight size={12} className="inline opacity-50"/> {p.reservation?.trip?.destination}
+                                                    </p>
+                                                    <p className="text-xs text-secondary mt-1 font-bold">
+                                                        {p.reservation?.user?.fullName} - {p.reservation?.user?.phone}
+                                                    </p>
+                                                </div>
+                                                <div className="bg-orange-100 text-orange-600 px-3 py-1 rounded-lg text-xs font-bold">
+                                                    بانتظار الموافقة
+                                                </div>
+                                            </div>
+                                            
+                                            <a href={`http://localhost:4000${p.receiptUrl}`} target="_blank" rel="noreferrer" className="block w-full h-48 bg-gray-100 dark:bg-gray-800 rounded-xl mb-4 overflow-hidden border border-dashed border-gray-300 dark:border-gray-700 group hover:opacity-90 transition-opacity relative">
+                                                <img 
+                                                    src={`http://localhost:4000${p.receiptUrl}`} 
+                                                    alt="Receipt" 
+                                                    className="w-full h-full object-cover" 
+                                                />
+                                                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center text-white transition-opacity">
+                                                    <Search size={24} className="mb-2" />
+                                                    <span className="text-sm font-bold">تكبير الصورة</span>
+                                                </div>
+                                            </a>
+                                            
+                                            <div className="flex gap-3">
+                                                <Button variant="outline" onClick={() => handleRejectPayment(p.id)} className={`flex-1 border-red-200 text-red-600 hover:bg-red-50 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-900/30`}>
+                                                    رفض وإلغاء
+                                                </Button>
+                                                <Button onClick={() => handleApprovePayment(p.id)} className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white shadow-emerald-200">
+                                                    اعتماد وتأكيد الدفع
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </FadeInItem>
+                    </StaggerContainer>
+                )}
 
             </PageTransition >
         </PageContainer>

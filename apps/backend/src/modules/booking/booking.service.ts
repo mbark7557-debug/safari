@@ -1,14 +1,12 @@
 import prisma from "../../lib/prisma";
 import { createHttpError } from "../../utils/httpError";
 import type { CreateBookingInput } from "./booking.schema";
-import { debitWallet, creditWallet } from "../wallet/wallet.service";
 import { createNotification } from "../notification/notification.service";
 import { Prisma } from "@prisma/client";
 
 // Define PaymentMethod locally since it's missing from the generated client
 enum PaymentMethod {
   CASH = "CASH",
-  WALLET = "WALLET",
   ELECTRONIC = "ELECTRONIC"
 }
 
@@ -89,12 +87,19 @@ export const createBookingForUser = async (userId: string, input: CreateBookingI
 
     const totalAmount = trip.price * seats.length;
 
-    await debitWallet(
-      userId,
-      totalAmount,
-      `حجز رحلة ${trip.origin} - ${trip.destination}`,
-      tx,
-    );
+    let resStatus = "confirmed";
+    let messageText = "تم تأكيد الحجز ✅";
+    let messageBody = `تم حجز رحلة إلى ${trip.destination} بنجاح.`;
+
+    if (input.paymentMethod === "ELECTRONIC") {
+      resStatus = "pending_payment";
+      messageText = "حجز بانتظار الدفع ⏳";
+      messageBody = `حجزك محفوظ، يرجى إرسال المبلغ لرقم حسابنا البنكي ورفع الإيصال في غضون ساعتين.`;
+    } else if (input.paymentMethod === "CASH") {
+      resStatus = "pending_payment";
+      messageText = "حجز نقدي 💵";
+      messageBody = `حجزك محفوظ، يرجى التوجه لمكتب الوكالة للدفع نقداً.`;
+    }
 
     const user = await tx.user.findUnique({ where: { id: userId }, select: { fullName: true } });
 
@@ -103,8 +108,9 @@ export const createBookingForUser = async (userId: string, input: CreateBookingI
         tripId: trip.id,
         userId,
         passengerName: input.passengerName || user?.fullName || "راكب",
-        paymentMethod: input.paymentMethod === "CASH" ? PaymentMethod.CASH : PaymentMethod.WALLET,
+        paymentMethod: input.paymentMethod as PaymentMethod,
         totalAmount,
+        status: resStatus,
         seats: {
           create: seats.map((seatNumber) => ({ seatNumber, tripId: trip.id })),
         },
@@ -118,8 +124,8 @@ export const createBookingForUser = async (userId: string, input: CreateBookingI
     // Notify User
     await createNotification(
       userId,
-      "تم تأكيد الحجز ✅",
-      `تم حجز رحلة إلى ${trip.destination} بنجاح. رقم الحجز: ${reservation.id.slice(-6)}`,
+      messageText,
+      `${messageBody} رقم الحجز: ${reservation.id.slice(-6)}`,
       "booking"
     );
 
@@ -144,15 +150,7 @@ export const cancelBookingForUser = async (userId: string, reservationId: string
       data: { status: "cancelled" },
     });
 
-    if (reservation.paymentMethod === PaymentMethod.WALLET) {
-      const refundAmount = reservation.totalAmount * 0.9;
-      await creditWallet(
-        userId,
-        refundAmount,
-        `استرداد مبلغ حجز ${reservationId} (بعد خصم 10%)`,
-        tx,
-      );
-    }
+
 
     await createNotification(
       userId,

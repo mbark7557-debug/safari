@@ -1,0 +1,37 @@
+name: safarak_flutter
+description: Safari (سفرك) - Bus Booking App - Flutter Version
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # State management (used in all providers)
+  provider: ^6.1.2
+  # Typography (Tajawal font)
+  google_fonts: ^6.2.1
+  # Local storage
+  shared_preferences: ^2.2.2
+  # HTTP requests
+  http: ^1.2.1
+  # Image picker (for receipt upload)
+  image_picker: ^1.0.7
+  # URL launcher
+  url_launcher: ^6.2.5
+  # Intl for date formatting
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/logo.png

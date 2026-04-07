@@ -28,6 +28,7 @@ export const updateProfileSchema = z.object({
     email: z.string().email("البريد الإلكتروني غير صالح").optional(),
     phone: z.string().regex(phoneRegex, "رقم الهاتف يجب أن يكون مصري (11 خانة) أو سوداني (10 خانات)").optional(),
     password: z.string().min(6).optional(),
+    bankAccountNumber: z.string().min(5, "رقم الحساب البنكي قصير جداً").max(30, "رقم الحساب البنكي طويل جداً").optional(),
 });
 
 export const changePasswordSchema = z.object({

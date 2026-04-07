@@ -1,0 +1,36 @@
+# Flutter build
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+
+# Android
+android/app/google-services.json
+android/.gradle
+android/local.properties
+
+# iOS
+ios/.symlinks/
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+ios/Pods/
+ios/Runner.xcworkspace/xcshareddata/
+
+# macOS
+macos/Flutter/ephemeral/
+
+# Web
+lib/generated_plugin_registrant.dart
+
+# Misc
+*.iml
+*.lock
+*.DS_Store
+*.class
+
+# Android SDK
+local.properties
+*.keystore

@@ -22,6 +22,7 @@ export interface User {
   full_name: string;
   wallet_balance?: number;
   phone?: string;
+  bankAccountNumber?: string;
   password?: string;
   created_at?: string;
   profile_picture?: string; // Base64 string of the image
@@ -32,9 +33,9 @@ export interface Agency {
   name: string;
   contact_person: string;
   phone_number: string;
-  address: string;
   status?: 'active' | 'suspended';
   commissionRate?: number;
+  bankAccountNumber?: string;
 }
 
 export type BusLayout = 'standard' | 'vip';

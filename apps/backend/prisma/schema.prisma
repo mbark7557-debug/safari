@@ -18,40 +18,41 @@ model SystemSettings {
 }
 
 model User {
-  id             String         @id @default(cuid())
-  username       String         @unique
-  email          String         @unique
-  hashedPassword String
-  fullName       String
-  phone          String?        @unique
-  profilePicture String?
-  role           UserRole       @default(PASSENGER)
-  agencyId       String?
-  walletBalance  Int            @default(0)
-  fcmToken       String?
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
-  deviceTokens   DeviceToken[]
-  notifications  Notification[]
-  refreshTokens  RefreshToken[]
-  bookedTickets  Reservation[]  @relation("StaffBookings")
-  bookings       Reservation[]  @relation("UserBookings")
-  transactions   Transaction[]
-  agency         Agency?        @relation(fields: [agencyId], references: [id])
+  id                String         @id @default(cuid())
+  username          String         @unique
+  email             String         @unique
+  hashedPassword    String
+  fullName          String
+  phone             String?        @unique
+  profilePicture    String?
+  role              UserRole       @default(PASSENGER)
+  agencyId          String?
+  bankAccountNumber String?
+  fcmToken          String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  deviceTokens      DeviceToken[]
+  notifications     Notification[]
+  refreshTokens     RefreshToken[]
+  bookedTickets     Reservation[]  @relation("StaffBookings")
+  bookings          Reservation[]  @relation("UserBookings")
+  reviewedReceipts  PaymentReceipt[]
+  agency            Agency?        @relation(fields: [agencyId], references: [id])
 }
 
 model Agency {
-  id             String   @id @default(cuid())
-  name           String   @unique
-  contact        String?
-  phone          String?
-  address        String?
-  status         String   @default("active")
-  commissionRate Float    @default(10)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  buses          Bus[]
-  users          User[]
+  id                String   @id @default(cuid())
+  name              String   @unique
+  contact           String?
+  phone             String?
+  address           String?
+  bankAccountNumber String?
+  status            String   @default("active")
+  commissionRate    Float    @default(10)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  buses             Bus[]
+  users             User[]
 }
 
 model Bus {
@@ -105,6 +106,7 @@ model Reservation {
   trip            Trip              @relation(fields: [tripId], references: [id])
   user            User?             @relation("UserBookings", fields: [userId], references: [id])
   seats           ReservationSeat[]
+  paymentReceipt  PaymentReceipt?
 
   @@index([tripId])
   @@index([userId])
@@ -123,15 +125,6 @@ model ReservationSeat {
   @@index([tripId, seatNumber])
 }
 
-model Transaction {
-  id          String          @id @default(cuid())
-  userId      String
-  amount      Int
-  type        TransactionType
-  description String?
-  createdAt   DateTime        @default(now())
-  user        User            @relation(fields: [userId], references: [id])
-}
 
 model Notification {
   id        String   @id @default(cuid())
@@ -194,11 +187,21 @@ enum TripStatus {
 
 enum PaymentMethod {
   CASH
-  WALLET
   ELECTRONIC
 }
 
-enum TransactionType {
-  CREDIT
-  DEBIT
+
+model PaymentReceipt {
+  id             String      @id @default(cuid())
+  reservationId  String      @unique
+  receiptUrl     String
+  status         String      @default("PENDING_VERIFICATION") // PENDING_VERIFICATION, APPROVED, REJECTED
+  note           String?
+  reviewedById   String?
+  reviewedAt     DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  reservation    Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  reviewedBy     User?       @relation(fields: [reviewedById], references: [id])
 }
